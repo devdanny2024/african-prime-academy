@@ -80,8 +80,10 @@ function migrate(db: DatabaseSync) {
 }
 
 function seed(db: DatabaseSync) {
+  // Sample courses are only for a brand-new demo database. Once the site has any account, an empty catalogue stays empty.
   const n = (db.prepare('SELECT COUNT(*) c FROM courses').get() as { c: number }).c
-  if (n === 0) {
+  const users = (db.prepare('SELECT COUNT(*) c FROM users').get() as { c: number }).c
+  if (n === 0 && users === 0 && process.env.APA_NO_SAMPLES !== '1') {
     db.exec('BEGIN')
     try {
       const ins = db.prepare('INSERT INTO instructors VALUES (?,?,?,?,?)')
