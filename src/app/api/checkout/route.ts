@@ -23,7 +23,8 @@ export const POST = handler(async (req: Request) => {
   run('INSERT INTO payments (reference,user_id,target_type,target_slug,amount) VALUES (?,?,?,?,?)', reference, u.id, type, slug, price)
 
   if (paystackEnabled()) {
-    const origin = process.env.APP_URL ?? new URL(req.url).origin
+    // Never the request's own address: behind the proxy that is an internal one the learner's browser cannot reach.
+    const origin = process.env.APA_SITE_URL ?? process.env.APP_URL ?? new URL(req.url).origin
     const r = await paystack<{ data: { authorization_url: string } }>('/transaction/initialize', {
       method: 'POST',
       body: JSON.stringify({ email: u.email, amount: price * 100, reference, currency: 'NGN', callback_url: `${origin}/api/checkout/verify`, metadata: { type, slug, user: u.id } }),
