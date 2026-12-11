@@ -67,7 +67,7 @@ export function HomeClient({ courses, thumbs }: { courses: Course[]; thumbs: Rec
 
       <section className="shelf" id="shelf" aria-labelledby="shelf-h">
         <div className="shelf-head">
-          <h2 id="shelf-h">{filter === 'all' ? 'Popular courses' : categories.find((c) => c.id === filter)!.name}</h2>
+          <h2 id="shelf-h">{filter === 'all' ? 'Our Courses' : categories.find((c) => c.id === filter)!.name}</h2>
           {SHOW_CATEGORIES && <div className="tabs" role="tablist" aria-label="Filter courses">
             <button role="tab" aria-selected={filter === 'all'} onClick={() => setFilter('all')}>All</button>
             {categories.map((c) => (

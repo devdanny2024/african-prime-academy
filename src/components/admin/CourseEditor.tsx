@@ -3,17 +3,18 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { PageHead, send } from './AdminShell'
 import { VideoUpload } from './VideoUpload'
+import { ImageUpload } from './ImageUpload'
 import { categories, type Course, type Instructor } from '@/data/courses'
 
 type Q = { q: string; options: string[]; answer: number }
 type L = { id?: string; title: string; minutes: number; videoProvider: string; videoRef: string; materials: string[] }
 type M = { id?: string; title: string; lessons: L[]; quiz: Q[] }
-type F = { title: string; tagline: string; category: string; instructor: string; country: string; price: number; was: number | ''; level: string; passMark: number; telegram: string; outcomes: string[]; updated: string; published: boolean; introRef: string; modules: M[] }
+type F = { title: string; tagline: string; category: string; instructor: string; country: string; price: number; was: number | ''; level: string; passMark: number; telegram: string; outcomes: string[]; updated: string; published: boolean; introRef: string; thumb: string | null; modules: M[] }
 
-const blank = (instructor: string): F => ({ title: '', tagline: '', category: 'tech', instructor, country: 'Nigeria', price: 10000, was: '', level: 'Beginner', passMark: 70, telegram: '', outcomes: [], updated: '', published: false, introRef: '', modules: [] })
+const blank = (instructor: string): F => ({ title: '', tagline: '', category: 'tech', instructor, country: 'Nigeria', price: 10000, was: '', level: 'Beginner', passMark: 70, telegram: '', outcomes: [], updated: '', published: false, introRef: '', thumb: null, modules: [] })
 
 const fromCourse = (c: Course & { introRef?: string | null }): F => ({
-  title: c.title, tagline: c.tagline, category: c.category, instructor: c.instructor, country: c.country, price: c.price, was: c.was ?? '', level: c.level, passMark: c.passMark, telegram: c.telegram, outcomes: c.outcomes, updated: c.updated, published: c.published !== false, introRef: c.introRef ?? '',
+  title: c.title, tagline: c.tagline, category: c.category, instructor: c.instructor, country: c.country, price: c.price, was: c.was ?? '', level: c.level, passMark: c.passMark, telegram: c.telegram, outcomes: c.outcomes, updated: c.updated, published: c.published !== false, introRef: c.introRef ?? '', thumb: c.thumb ?? null,
   modules: c.modules.map((m) => ({ id: m.id, title: m.title, lessons: m.lessons.map((l) => ({ id: l.id, title: l.title, minutes: l.minutes, videoProvider: l.videoProvider ?? 'none', videoRef: l.videoRef ?? '', materials: l.materials ?? [] })), quiz: m.quiz.map((q) => ({ q: q.q, options: q.options, answer: q.answer ?? 0 })) })),
 })
 
@@ -62,6 +63,8 @@ export function CourseEditor({ course, instructors, countries }: { course?: Cour
         <label>Last updated (shown to learners)<input value={f.updated} onChange={(e) => set('updated', e.target.value)} placeholder="December 2026" /></label>
         <label style={{ gridColumn: '1/-1' }}>Telegram community link<input value={f.telegram} onChange={(e) => set('telegram', e.target.value)} placeholder="https://t.me/your_group" /><small>Enrolled learners get a Join button. The link is not shown on the website. Turn on “Request to join” in Telegram so a shared link cannot let strangers in.</small></label>
         <label style={{ gridColumn: '1/-1' }}>What learners will be able to do (one per line)<textarea rows={4} value={f.outcomes.join('\n')} onChange={(e) => set('outcomes', e.target.value.split('\n'))} /></label>
+        <div style={{ gridColumn: '1/-1' }} className="adm-field"><span>Course thumbnail</span><ImageUpload value={f.thumb} onChange={(v) => set('thumb', v)} hint="Shown on course cards and the course page. Landscape, 1280 × 720 works best. JPG, PNG or WEBP under 4 MB." /></div>
+        <div style={{ gridColumn: '1/-1' }} className="adm-field"><span>Intro video <small>(free preview anyone can watch on the course page)</small></span><VideoUpload value={/^[a-f0-9]{20}$/.test(f.introRef) ? f.introRef : ''} onChange={(id) => set('introRef', id)} onDuration={() => {}} />{f.introRef && <button type="button" className="img-up-rm" onClick={() => set('introRef', '')}>Remove intro video</button>}</div>
         <label className="adm-check" style={{ gridColumn: '1/-1' }}><input type="checkbox" checked={f.published} onChange={(e) => set('published', e.target.checked)} />Published. Visible on the website and open for enrolment</label>
       </section>
 

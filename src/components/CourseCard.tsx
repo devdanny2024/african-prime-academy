@@ -16,12 +16,13 @@ export function CourseThumb({ c, thumb, large = false }: { c: Course; thumb: Thu
   const k = cat(c.category)
   return (
     <div className={`thumb${large ? ' thumb-lg' : ''}`} style={{ ['--cc' as string]: k.color, ['--ci' as string]: k.ink }}>
-      {thumb && (
+      {c.thumb ? (
+        <img className="thumb-img" src={`/api/img/${c.thumb}`} alt="" loading="lazy" />
+      ) : thumb && (
         <svg viewBox={thumb.vb} aria-hidden="true">
           <path d={thumb.d} />
         </svg>
       )}
-      <span className="thumb-place">{c.country}</span>
     </div>
   )
 }
@@ -38,7 +39,7 @@ export function CourseCard({ c, thumb }: { c: Course; thumb: Thumb | null }) {
         <p className="card-rate">
           <strong>{c.rating.toFixed(1)}</strong> <Stars value={c.rating} /> <span>({c.reviews.toLocaleString()})</span>
         </p>
-        <p className="card-meta">{hours(c)} · {c.students.toLocaleString()} learners</p>
+        <p className="card-meta">{hours(c)} · {c.students.toLocaleString()} {c.students === 1 ? 'student' : 'students'}</p>
         <p className="card-price">
           <strong>{naira(c.price)}</strong>
           {c.was && <s>{naira(c.was)}</s>}

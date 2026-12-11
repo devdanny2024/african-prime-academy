@@ -6,7 +6,7 @@ import type { Bundle, Course, Instructor, Module } from '@/data/courses'
 type CourseRow = {
   slug: string; title: string; tagline: string; category: Course['category']; instructor_id: string; country: string
   price: number; was: number | null; rating: number; reviews_count: number; students_seed: number; level: Course['level']
-  pass_mark: number; telegram: string; outcomes: string; updated: string; published: number; intro_ref: string | null; enrolled: number; instructor_name: string
+  pass_mark: number; telegram: string; outcomes: string; updated: string; published: number; intro_ref: string | null; thumb: string | null; enrolled: number; instructor_name: string
 }
 
 const COURSE_SQL = `SELECT c.*, (SELECT COUNT(*) FROM enrollments e WHERE e.course_slug = c.slug) AS enrolled, (SELECT name FROM instructors i WHERE i.id = c.instructor_id) AS instructor_name FROM courses c`
@@ -36,7 +36,7 @@ function shape(r: CourseRow, opts: { answers?: boolean; video?: boolean }): Cour
     slug: r.slug, title: r.title, tagline: r.tagline, category: r.category, instructor: r.instructor_id, country: r.country,
     price: r.price, was: r.was ?? undefined, rating: r.rating, reviews: r.reviews_count, students: r.students_seed + r.enrolled,
     level: r.level, passMark: r.pass_mark, telegram: opts.video ? r.telegram : '', instructorName: r.instructor_name, outcomes: JSON.parse(r.outcomes), updated: r.updated,
-    published: !!r.published, modules: modulesOf(r.slug, opts), ...(opts.video ? { introRef: r.intro_ref } : {}),
+    published: !!r.published, thumb: r.thumb, intro: r.intro_ref && /^[a-f0-9]{20}$/.test(r.intro_ref) ? r.intro_ref : null, modules: modulesOf(r.slug, opts), ...(opts.video ? { introRef: r.intro_ref } : {}),
   }
 }
 
@@ -52,9 +52,9 @@ export function getCourse(slug: string, opts: { admin?: boolean } = {}) {
 }
 
 export function getInstructors(): Instructor[] {
-  return all<Instructor>('SELECT id,name,title,country,bio FROM instructors ORDER BY name')
+  return all<Instructor>('SELECT id,name,title,country,bio,photo FROM instructors ORDER BY name')
 }
-export const getInstructor = (id: string) => get<Instructor>('SELECT id,name,title,country,bio FROM instructors WHERE id=?', id)
+export const getInstructor = (id: string) => get<Instructor>('SELECT id,name,title,country,bio,photo FROM instructors WHERE id=?', id)
 
 export function getBundles(opts: { admin?: boolean } = {}): (Bundle & { published: boolean })[] {
   return all<{ slug: string; title: string; blurb: string; price: number; published: number }>(`SELECT * FROM bundles ${opts.admin ? '' : 'WHERE published=1'} ORDER BY rowid`).map((b) => ({

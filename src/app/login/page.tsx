@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Suspense, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { PasswordInput } from '@/components/PasswordInput'
+import { GoogleButton } from '@/components/GoogleButton'
 import { api, refresh } from '@/lib/store'
 
 function Form() {
@@ -30,6 +31,15 @@ function Form() {
     router.push(next && next.startsWith('/') && !next.startsWith('//') ? next : j.user.role === 'admin' ? '/admin' : '/dashboard')
   }
 
+  const google = async (credential: string) => {
+    setBusy(true); setErr('')
+    const j = await api<{ user?: { role: string } }>('/api/auth/google', 'POST', { credential, remember })
+    setBusy(false)
+    if (j.error || !j.user) return setErr(j.error ?? 'Could not sign you in with Google.')
+    await refresh()
+    router.push(next && next.startsWith('/') && !next.startsWith('//') ? next : j.user.role === 'admin' ? '/admin' : '/dashboard')
+  }
+
   return (
     <div className="page">
       <div className="page-head">
@@ -37,6 +47,7 @@ function Form() {
         <p>{signup ? 'Use your full name. It appears on your certificates.' : 'Log in to pick up where you stopped.'}</p>
       </div>
       <form className="form" style={{ marginTop: 16 }} onSubmit={submit}>
+        <GoogleButton signup={signup} onCredential={(c) => void google(c)} />
         {signup && <label>Full name<input required value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>}
         <label>Email<input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></label>
         <PasswordInput label="Password" value={password} onChange={setPassword} autoComplete={signup ? 'new-password' : 'current-password'} minLength={signup ? 8 : undefined} />

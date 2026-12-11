@@ -12,6 +12,8 @@ const links: [string, string][] = [
   ['/bundles', 'Bundles'],
   ['/verify', 'Verify a certificate'],
   ['/faq', 'FAQ'],
+  ['/about', 'About Us'],
+  ['/contact', 'Contact Us'],
 ]
 
 export function Header() {
@@ -109,6 +111,8 @@ export function Footer() {
           <Link href="/dashboard">My learning</Link>
           <Link href="/verify">Verify a certificate</Link>
           <Link href="/faq">FAQ</Link>
+          <Link href="/about">About Us</Link>
+          <Link href="/contact">Contact Us</Link>
         </div>
         <div>
           <h4>Contact us</h4>

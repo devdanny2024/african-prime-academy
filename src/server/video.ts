@@ -45,7 +45,8 @@ async function encode(v: VideoRow) {
   const hasAudio = info.streams.some((s) => s.codec_type === 'audio')
   const duration = Math.round(Number(info.format.duration) || 0)
   const even = (n: number) => n - (n % 2)
-  const heights = [...new Set([360, 720].map((h) => even(Math.min(h, vs.height!))))].filter((h) => h >= 2)
+  // Full HD when the upload is Full HD; never upscale.
+  const heights = [...new Set([360, 720, 1080].map((h) => even(Math.min(h, vs.height!))))].filter((h) => h >= 2)
 
   const out = path.join(dir, 'hls')
   fs.rmSync(out, { recursive: true, force: true })
@@ -61,7 +62,8 @@ async function encode(v: VideoRow) {
   const args = ['-y', '-i', src, '-filter_complex', graph]
   heights.forEach((_, i) => { args.push('-map', `[v${i}]`); if (hasAudio) args.push('-map', '0:a:0') })
   args.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-profile:v', 'main', '-pix_fmt', 'yuv420p', '-g', '48', '-keyint_min', '48', '-sc_threshold', '0')
-  heights.forEach((h, i) => args.push(`-maxrate:v:${i}`, h >= 720 ? '2800k' : '900k', `-bufsize:v:${i}`, h >= 720 ? '5600k' : '1800k'))
+  const rate = (h: number) => (h >= 1080 ? 5000 : h >= 720 ? 2800 : 900)
+  heights.forEach((h, i) => args.push(`-maxrate:v:${i}`, `${rate(h)}k`, `-bufsize:v:${i}`, `${rate(h) * 2}k`))
   if (hasAudio) args.push('-c:a', 'aac', '-b:a', '128k', '-ac', '2')
   args.push('-f', 'hls', '-hls_time', '6', '-hls_playlist_type', 'vod', '-hls_key_info_file', keyInfo, '-hls_segment_filename', path.join(out, 'v%v_%05d.ts'), '-master_pl_name', 'master.m3u8',
     '-var_stream_map', heights.map((_, i) => (hasAudio ? `v:${i},a:${i}` : `v:${i}`)).join(' '), path.join(out, 'v%v.m3u8'))
@@ -98,8 +100,11 @@ export function startWorker() {
 }
 
 /** May this user watch this video? Admins always; learners only if they own a course that uses it. */
+export const isPublicIntro = (videoId: string) => !!get('SELECT 1 x FROM courses WHERE intro_ref=? AND published=1', videoId)
+
 export function canWatch(userId: number, role: string, videoId: string): boolean {
   if (role === 'admin') return true
+  if (isPublicIntro(videoId)) return true
   const courses = all<{ slug: string }>("SELECT DISTINCT m.course_slug AS slug FROM lessons l JOIN modules m ON m.id=l.module_id WHERE l.video_provider='own' AND l.video_ref=?", videoId)
   return courses.some((c) => isEnrolled(userId, c.slug))
 }

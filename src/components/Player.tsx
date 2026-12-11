@@ -48,6 +48,7 @@ export function Player({ course: c, thumb }: { course: Course; thumb: Thumb | nu
   const flat: Node[] = c.modules.flatMap((m) => [...m.lessons.map((l) => ({ kind: 'lesson', id: l.id }) as Node), ...(m.quiz.length ? [{ kind: 'quiz', id: m.id } as Node] : [])])
   const idx = flat.findIndex((n) => n.kind === node.kind && n.id === node.id)
   const next = flat[idx + 1]
+  const prev = idx > 0 ? flat[idx - 1] : undefined
   const tg = s.telegram[slug]
 
   return (
@@ -74,6 +75,7 @@ export function Player({ course: c, thumb }: { course: Course; thumb: Thumb | nu
                   <button className={`btn ${done.includes(lesson.id) ? 'btn-ghost' : 'btn-gold'}`} onClick={() => void actions.toggleLesson(lesson.id, !done.includes(lesson.id))}>
                     {done.includes(lesson.id) ? 'Completed. Undo' : 'Mark as complete'}
                   </button>
+                  {prev && <button className="btn btn-ghost" onClick={() => setNode(prev)}>{prev.kind === 'quiz' ? 'Previous: Module Assessment Quiz' : 'Previous lesson'}</button>}
                   {next && <button className="btn btn-ink" onClick={() => { void actions.toggleLesson(lesson.id, true); setNode(next) }}>{next.kind === 'quiz' ? 'Go to Module Assessment Quiz' : 'Next lesson'}</button>}
                 </div>
                 <div className="subtabs" role="tablist">
@@ -165,36 +167,81 @@ function VideoStage({ lessonId, title, sub, minutes, thumb, onEnd }: { lessonId:
   return <Placeholder title={title} sub={err || (play ? sub + ` · ${(play as { note?: string }).note ?? 'Video coming soon'}` : sub)} minutes={minutes} thumb={thumb} onEnd={onEnd} />
 }
 
-/** Our own server's video: encrypted HLS. No download button, and the learner's name is faintly overlaid so leaked recordings can be traced. */
-function OwnVideo({ src, title, onEnd }: { src: string; title: string; onEnd: () => void }) {
+/**
+ * Our own server's video: encrypted HLS. No download button, and the learner's email is faintly overlaid so leaked
+ * recordings can be traced. Below the picture: back/forward 10 seconds and a quality picker.
+ */
+export function OwnVideo({ src, title, onEnd, autoPlay = false }: { src: string; title: string; onEnd: () => void; autoPlay?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null)
+  const hlsRef = useRef<{ currentLevel: number; levels: { height: number }[] } | null>(null)
   const s = useStore()
   const [err, setErr] = useState('')
+  const [levels, setLevels] = useState<number[]>([]) // heights, index = hls level
+  const [level, setLevel] = useState(-1) // -1 = Auto
+  const [playing, setPlaying] = useState(0) // height actually playing
   useEffect(() => {
     const v = ref.current
     if (!v) return
     let hls: { destroy: () => void } | null = null
     let live = true
-    if (v.canPlayType('application/vnd.apple.mpegurl')) {
-      v.src = src // Safari and iPhones play HLS natively
-    } else {
-      import('hls.js').then(({ default: Hls }) => {
-        if (!live) return
-        if (!Hls.isSupported()) return setErr('This browser cannot play the video. Try Chrome or Safari.')
-        const h = new Hls()
+    const start = () => { if (autoPlay) void v.play().catch(() => {}) }
+    import('hls.js').then(({ default: Hls }) => {
+      if (!live) return
+      // hls.js first (where the browser supports it) so learners can pick the quality; plain HLS for older iPhones.
+      if (Hls.isSupported()) {
+        const h = new Hls({ capLevelToPlayerSize: false })
         h.loadSource(src)
         h.attachMedia(v)
+        h.on(Hls.Events.MANIFEST_PARSED, (_e, d) => {
+          setLevels(d.levels.map((l) => l.height))
+          // Start sharp (720p, or the best there is below it) instead of hls.js's cautious lowest; Auto still drops on a weak connection.
+          const hd = d.levels.map((l, i) => ({ h: l.height, i })).filter((x) => x.h <= 720).sort((a, b) => b.h - a.h)[0]
+          if (hd) h.startLevel = hd.i
+          start()
+        })
+        h.on(Hls.Events.LEVEL_SWITCHED, (_e, d) => setPlaying(h.levels[d.level]?.height ?? 0))
         h.on(Hls.Events.ERROR, (_e, d) => { if (d.fatal) setErr('The video stopped loading. Check your connection and reload.') })
         hls = h
-      })
-    }
-    return () => { live = false; hls?.destroy() }
-  }, [src])
+        hlsRef.current = h
+      } else if (v.canPlayType('application/vnd.apple.mpegurl')) {
+        v.src = src
+        start()
+      } else setErr('This browser cannot play the video. Try Chrome or Safari.')
+    })
+    return () => { live = false; hls?.destroy(); hlsRef.current = null }
+  }, [src, autoPlay])
+
+  const skip = (d: number) => { const v = ref.current; if (v) v.currentTime = Math.max(0, Math.min((v.duration || 0) - 0.2, v.currentTime + d)) }
+  const pick = (i: number) => { setLevel(i); if (hlsRef.current) hlsRef.current.currentLevel = i }
+  const name = (h: number) => (h >= 1080 ? `${h}p Full HD` : h >= 720 ? `${h}p HD` : `${h}p`)
+
   return (
-    <div className="video" onContextMenu={(e) => e.preventDefault()}>
-      <video ref={ref} className="own-video" controls playsInline controlsList="nodownload noremoteplayback" disablePictureInPicture aria-label={title} onEnded={onEnd} />
-      {s.user && <span className="wm" aria-hidden="true">{s.user.email}</span>}
-      {err && <p className="own-err" role="alert">{err}</p>}
+    <div className="ov">
+      <div className="video" onContextMenu={(e) => e.preventDefault()}>
+        <video ref={ref} className="own-video" controls playsInline controlsList="nodownload noremoteplayback" disablePictureInPicture aria-label={title} onEnded={onEnd}
+          onKeyDown={(e) => { if (e.key === 'ArrowLeft') { e.preventDefault(); skip(-10) } if (e.key === 'ArrowRight') { e.preventDefault(); skip(10) } }} />
+        {s.user && <span className="wm" aria-hidden="true">{s.user.email}</span>}
+        {err && <p className="own-err" role="alert">{err}</p>}
+      </div>
+      <div className="vbar">
+        <button type="button" onClick={() => skip(-10)} aria-label="Back 10 seconds">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
+          <span>10s</span>
+        </button>
+        <button type="button" onClick={() => skip(10)} aria-label="Forward 10 seconds">
+          <span>10s</span>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 4v5h-5" /></svg>
+        </button>
+        {levels.length > 0 && (
+          <label className="vbar-q">
+            <span>Quality</span>
+            <select value={level} onChange={(e) => pick(Number(e.target.value))}>
+              <option value={-1}>Auto{level === -1 && playing ? ` (${playing}p)` : ''}</option>
+              {levels.map((h, i) => ({ h, i })).sort((a, b) => b.h - a.h).map(({ h, i }) => <option key={i} value={i}>{name(h)}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { imageName } from '@/server/images'
 import { get, run } from '@/server/db'
 import { audit } from '@/server/queries'
 import { body, handler, HttpError, ok, requireAdmin, str } from '@/server/http'
@@ -7,7 +8,7 @@ export const PUT = handler(async (req: Request, ctx: Ctx) => {
   const a = await requireAdmin()
   const { id } = await ctx.params
   const b = await body(req)
-  run('UPDATE instructors SET name=?,title=?,country=?,bio=? WHERE id=?', str(b.name, 80), str(b.title, 120), str(b.country, 60), str(b.bio, 800), id)
+  run('UPDATE instructors SET name=?,title=?,country=?,bio=?,photo=? WHERE id=?', str(b.name, 80), str(b.title, 120), str(b.country, 60), str(b.bio, 800), imageName(b.photo), id)
   audit(a.id, 'instructor.update', { id })
   return ok()
 })

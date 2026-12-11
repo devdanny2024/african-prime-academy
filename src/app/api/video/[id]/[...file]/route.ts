@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import { Readable } from 'node:stream'
 import { get } from '@/server/db'
-import { canWatch, dirOf, isVideoId } from '@/server/video'
+import { canWatch, dirOf, isPublicIntro, isVideoId } from '@/server/video'
 import { currentUser } from '@/server/auth'
 
 export const dynamic = 'force-dynamic'
@@ -18,8 +18,11 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string; fi
   const name = (file ?? []).join('/')
   if (!isVideoId(id) || !/^(key|[A-Za-z0-9_]+\.(m3u8|ts))$/.test(name)) return deny(404)
   const u = await currentUser()
-  if (!u) return deny(401)
-  if (!canWatch(u.id, u.role, id)) return deny(403)
+  // Course intro videos are a free preview for everyone; lessons need a login and the course.
+  if (!isPublicIntro(id)) {
+    if (!u) return deny(401)
+    if (!canWatch(u.id, u.role, id)) return deny(403)
+  }
   if (get<{ status: string }>('SELECT status FROM videos WHERE id=?', id)?.status !== 'ready') return deny(404)
 
   const p = name === 'key' ? `${dirOf(id)}/key.bin` : `${dirOf(id)}/hls/${name}`

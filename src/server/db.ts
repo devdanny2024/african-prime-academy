@@ -10,6 +10,8 @@ import { hashPassword } from './password'
 const DIR = process.env.VERCEL ? '/tmp/apa' : path.join(process.cwd(), 'data')
 const FILE = process.env.APA_DB ?? path.join(DIR, 'apa.db')
 /** Where uploaded videos and their encoded copies live (next to the database unless APA_VIDEO_DIR is set). */
+/** Course thumbnails and instructor photos. */
+export const IMAGE_DIR = process.env.APA_IMAGE_DIR ?? path.join(path.dirname(FILE), 'images')
 export const VIDEO_DIR = process.env.APA_VIDEO_DIR ?? path.join(path.dirname(FILE), 'videos')
 
 const SCHEMA = `
@@ -76,6 +78,9 @@ function open(): DatabaseSync {
 function migrate(db: DatabaseSync) {
   const have = db.prepare('PRAGMA table_info(users)').all().map((r) => String(r.name))
   if (!have.includes('avatar')) db.exec('ALTER TABLE users ADD COLUMN avatar TEXT')
+  const cols = (t: string) => db.prepare(`PRAGMA table_info(${t})`).all().map((r) => String(r.name))
+  if (!cols('courses').includes('thumb')) db.exec('ALTER TABLE courses ADD COLUMN thumb TEXT')
+  if (!cols('instructors').includes('photo')) db.exec('ALTER TABLE instructors ADD COLUMN photo TEXT')
   if (!have.includes('phone')) db.exec("ALTER TABLE users ADD COLUMN phone TEXT NOT NULL DEFAULT ''")
 }
 
@@ -86,7 +91,7 @@ function seed(db: DatabaseSync) {
   if (n === 0 && users === 0 && process.env.APA_NO_SAMPLES !== '1') {
     db.exec('BEGIN')
     try {
-      const ins = db.prepare('INSERT INTO instructors VALUES (?,?,?,?,?)')
+      const ins = db.prepare('INSERT INTO instructors (id,name,title,country,bio) VALUES (?,?,?,?,?)')
       seedInstructors.forEach((i) => ins.run(i.id, i.name, i.title, i.country, i.bio))
       seedCourses.forEach((c) => {
         db.prepare('INSERT INTO courses (slug,title,tagline,category,instructor_id,country,price,was,rating,reviews_count,students_seed,level,pass_mark,telegram,outcomes,updated,published) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)').run(

@@ -2,6 +2,7 @@ import 'server-only'
 import crypto from 'node:crypto'
 import { all, get, run, tx } from './db'
 import { HttpError, int, str } from './http'
+import { imageName } from './images'
 
 const CATS = ['tech', 'multimedia', 'business', 'creative', 'professional']
 const LEVELS = ['Beginner', 'Intermediate', 'All levels']
@@ -26,11 +27,11 @@ export function saveCourse(b: In, existingSlug?: string): string {
   const was = b.was ? int(b.was, 0, 5_000_000) : null
 
   tx(() => {
-    const vals = [str(b.title, 120), str(b.tagline, 200), category, b.instructor, str(b.country, 60), price, was, level, int(b.passMark ?? 70, 1, 100), telegram, JSON.stringify(outcomes), typeof b.updated === 'string' ? b.updated.slice(0, 40) : '', b.published === false ? 0 : 1, typeof b.introRef === 'string' ? b.introRef.trim() : null] as (string | number | null)[]
+    const vals = [str(b.title, 120), str(b.tagline, 200), category, b.instructor, str(b.country, 60), price, was, level, int(b.passMark ?? 70, 1, 100), telegram, JSON.stringify(outcomes), typeof b.updated === 'string' ? b.updated.slice(0, 40) : '', b.published === false ? 0 : 1, typeof b.introRef === 'string' ? b.introRef.trim() : null, imageName(b.thumb)] as (string | number | null)[]
     if (existingSlug) {
-      run('UPDATE courses SET title=?,tagline=?,category=?,instructor_id=?,country=?,price=?,was=?,level=?,pass_mark=?,telegram=?,outcomes=?,updated=?,published=?,intro_ref=? WHERE slug=?', ...vals, slug)
+      run('UPDATE courses SET title=?,tagline=?,category=?,instructor_id=?,country=?,price=?,was=?,level=?,pass_mark=?,telegram=?,outcomes=?,updated=?,published=?,intro_ref=?,thumb=? WHERE slug=?', ...vals, slug)
     } else {
-      run('INSERT INTO courses (title,tagline,category,instructor_id,country,price,was,level,pass_mark,telegram,outcomes,updated,published,intro_ref,slug) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', ...vals, slug)
+      run('INSERT INTO courses (title,tagline,category,instructor_id,country,price,was,level,pass_mark,telegram,outcomes,updated,published,intro_ref,thumb,slug) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', ...vals, slug)
     }
 
     // Sync modules/lessons/questions. Keep ids that still exist so learner progress is preserved.

@@ -22,6 +22,7 @@ Needs Node 22.5 or newer (uses the built-in `node:sqlite`).
 | `APA_DB` | Optional path to the database file (default `data/apa.db`) |
 | `PAYSTACK_SECRET_KEY` | Turns on real payments. Add webhook `https://YOURDOMAIN/api/paystack/webhook` in the Paystack dashboard |
 | `APP_URL` | Public site URL, used for the Paystack return link |
+| `GOOGLE_CLIENT_ID` | Turns on "Continue with Google" on the login and sign-up pages (a Web OAuth client from Google Cloud, with https://africanprimeacademy.com as an authorised JavaScript origin). |
 | `HOSTINGER_MAIL_TOKEN`, `HOSTINGER_MAILBOX_ID`, `APA_SITE_URL` (optional `APA_MAIL_FROM_NAME`) | Turn on password-reset emails, sent from the site's Hostinger mailbox through the Hostinger Mail API (token created in hPanel or via the API, scoped to one mailbox). Without them, learners are told to contact support and an admin creates the link under Admin > Learners |
 | `APA_DEMO_PAYMENTS=1` | Allow free "demo" checkout (dev default when Paystack is not configured) |
 | `BUNNY_LIBRARY_ID`, `BUNNY_TOKEN_KEY` | Bunny Stream library and token-auth key for signed, expiring video links |
@@ -56,6 +57,8 @@ When traffic grows, the data layer in `src/server/db.ts` and `queries.ts` is the
 ## Live server
 
 The site runs on the academy's own server behind HTTPS, as a systemd service with a persistent SQLite database and automatic backups. Deployment details are kept privately, not in this repository.
+
+When packing the code for an upload, list the folders to include (`src public package.json package-lock.json next.config.mjs tsconfig.json ...`) rather than excluding `data`: macOS tar's `--exclude=./data` also drops `src/data`, which breaks the build.
 
 ## Own video server
 

@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { ImageUpload } from './ImageUpload'
 import { PageHead, naira, send, useAdmin } from './AdminShell'
 import type { Bundle, Course, Instructor } from '@/data/courses'
 
@@ -58,7 +59,7 @@ export function InstructorsManager() {
   if (!data) return <p className="adm-muted">Loading…</p>
   const save = async () => {
     if (!edit) return
-    const body = { name: edit.name, title: edit.title, country: edit.country, bio: edit.bio }
+    const body = { name: edit.name, title: edit.title, country: edit.country, bio: edit.bio, photo: edit.photo ?? null }
     const j = edit.isNew ? await send('/api/admin/instructors', 'POST', body) : await send(`/api/admin/instructors/${edit.id}`, 'PUT', body)
     if (j.error) return setMsg(j.error)
     setMsg(''); setEdit(null); void reload()
@@ -69,6 +70,7 @@ export function InstructorsManager() {
       {edit && (
         <section className="adm-card adm-form">
           <h2>{edit.isNew ? 'New instructor' : 'Edit instructor'}</h2>
+          <div className="adm-field"><span>Profile photo</span><ImageUpload round value={edit.photo} onChange={(v) => setEdit({ ...edit, photo: v })} hint="Square, at least 400 × 400. JPG, PNG or WEBP under 4 MB." /></div>
           <label>Full name<input value={edit.name ?? ''} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></label>
           <label>Professional title<input value={edit.title ?? ''} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></label>
           <label>Country<input value={edit.country ?? ''} onChange={(e) => setEdit({ ...edit, country: e.target.value })} /></label>
