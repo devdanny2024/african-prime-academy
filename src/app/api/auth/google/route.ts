@@ -1,6 +1,6 @@
 import crypto from 'node:crypto'
 import { get, run } from '@/server/db'
-import { startSession } from '@/server/auth'
+import { startSession, wantsToken } from '@/server/auth'
 import { hashPassword } from '@/server/password'
 import { body, handler, HttpError, limit, ok, str } from '@/server/http'
 
@@ -35,6 +35,6 @@ export const POST = handler(async (req: Request) => {
     u = { id: Number(res.lastInsertRowid), name, role: 'learner' }
     created = true
   }
-  await startSession(u.id, b.remember !== false)
-  return ok({ user: { id: u.id, name: u.name, email, role: u.role }, created })
+  const token = await startSession(u.id, b.remember !== false)
+  return ok({ user: { id: u.id, name: u.name, email, role: u.role }, created, ...(wantsToken(req) ? { token } : {}) })
 })

@@ -1,14 +1,14 @@
 # African Prime Academy: Project Report
 
 **Website:** https://africanprimeacademy.com  
-**Report date:** 9 December 2026  
-**Status:** Live and ready for the first real courses
+**Report date:** 11 December 2026 (updated after Revision 1)  
+**Status:** Live, taking real payments, first course published
 
 ---
 
 ## 1. Summary
 
-**We have covered the entire job.** Three (3) revisions are left for testing and other adjustments. Any other revisions beyond these three will be charged.
+**We have covered the entire job.** Three (3) revisions were included for testing and other adjustments. **Revision 1 is done (11 December 2026), so two (2) revisions remain.** Any other revisions beyond these three will be charged.
 
 African Prime Academy is live on its own domain. Learners can sign up, buy courses with Paystack, watch lessons, take quizzes, join each course's Telegram group and earn certificates that anyone can verify. Everything runs on our own server, so accounts and progress are saved permanently. The site no longer depends on a temporary demo host.
 
@@ -54,7 +54,7 @@ Lessons can use videos uploaded straight to the academy's own server, so there i
 - Paystack is switched on in live mode, and the checkout opens a real Paystack payment page.
 - Because it is live, every purchase charges a real card. Demo (free) checkout has been switched off.
 - Payments go into the Paystack account whose key is installed on the site. If the academy wants its own Paystack account, only the key needs to change.
-- If a learner pays and closes the browser before returning to the site, they are not enrolled automatically. An admin must enrol them until a Paystack webhook is set up for this site.
+- After paying, learners return to the site and are enrolled straight away. If a learner pays and closes the browser before returning, they are enrolled automatically the next time they open the site while logged in.
 
 ## 6. Hosting and safety
 
@@ -67,15 +67,16 @@ Lessons can use videos uploaded straight to the academy's own server, so there i
 
 | # | Item | Who |
 |---|------|-----|
-| 1 | Enter the real courses, prices and Telegram links in the admin | Academy / us |
-| 2 | Upload lesson videos | Academy |
+| 1 | Enter the remaining courses, prices and Telegram links in the admin | Academy |
+| 2 | Upload course thumbnails, intro videos and instructor photos | Academy |
+| 2b | Re-upload existing lesson videos from the original files to get Full HD (1080p). Videos uploaded before Revision 1 play at up to 720p | Academy |
 | 3 | Change the admin password to a personal one | Academy |
 | 4 | Pay the email plan before 8 January 2027 | Academy |
 | 5 | Place a real test order with the cheapest course | Academy |
 | 6 | Add videos to the nightly backup, and copy backups off the server | Us |
-| 7 | Decide whether to use a separate Paystack account and set up its webhook | Academy |
+| 7 | Decide whether to use a separate Paystack account | Academy |
 | 8 | Sign off on the logo and certificate signatory | Academy |
-| 9 | Google sign-in (needs a Google account to be set up) | Later |
+| 9 | Google sign-in: built and ready. Send us a Google Client ID to switch it on | Academy |
 | 10 | Captions and a content delivery network for faster videos abroad | Later |
 
 ## 8. Where things are
@@ -86,4 +87,41 @@ Lessons can use videos uploaded straight to the academy's own server, so there i
 
 ## 9. Revisions
 
-The full scope of work has been delivered. **Three (3) revisions** remain for testing and other adjustments. **Any further revisions will cost extra.**
+The full scope of work has been delivered. Three (3) revisions were included for testing and other adjustments. **Any further revisions will cost extra.**
+
+| Revision | Status | Date |
+|---|---|---|
+| Revision 1: MVP Wrap-Up Review | **Done** | 11 December 2026 |
+| Revision 2 | Available | |
+| Revision 3 | Available | |
+
+**Revisions remaining: 2 of 3.**
+
+### Revision 1: what was done
+
+**Course page**
+- On mobile, the intro video, price, Enrol now button and Course Benefits now come straight after the course title. "What you will learn" and the other sections follow.
+- The Enrol now button stays pinned to the bottom of the screen after you scroll past it. On a computer, the enrol card follows you down the side of the page and a small Enrol box stays in the corner.
+- The course title is smaller and uses the regular font.
+- Course Benefits updated to the new list.
+- Support community text replaced with the new wording, without mentioning Telegram or removal before enrolment.
+- The Module Assessment Quiz note was removed from the Course content section.
+- The country label on course cards is hidden.
+- "Popular courses" now reads "Our Courses", and enrolment counts say "students" instead of "learners".
+
+**Admin**
+- Upload a course thumbnail and an intro video for each course. The intro video is a free preview anyone can watch.
+- Upload a profile photo for each instructor, shown under "Your instructor".
+
+**Lesson player**
+- Previous lesson button added beside Next lesson.
+- Back 10 seconds and forward 10 seconds buttons (arrow keys also work on a computer).
+- Video quality picker: Auto, 1080p Full HD, 720p HD and 360p. Videos start at 720p.
+- New uploads recorded in Full HD are now available in 1080p.
+
+**Pages and sign-in**
+- About Us and Contact Us pages added to the menu, with the supplied text and all contact details.
+- "Continue with Google" sign-in built. It appears once a Google Client ID is provided.
+
+**Also fixed during this period**
+- Learners who paid were not being enrolled after returning from Paystack. This is fixed, the affected learner was enrolled, and paid learners are now enrolled automatically even if they close the browser early.

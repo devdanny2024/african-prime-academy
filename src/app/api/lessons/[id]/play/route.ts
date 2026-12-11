@@ -1,6 +1,7 @@
 import crypto from 'node:crypto'
 import { get } from '@/server/db'
 import { isEnrolled } from '@/server/queries'
+import { videoToken } from '@/server/videoToken'
 import { handler, HttpError, ok, requireUser } from '@/server/http'
 
 export const dynamic = 'force-dynamic'
@@ -27,7 +28,8 @@ export const GET = handler(async (_req: Request, ctx: { params: Promise<{ id: st
   if (l.video_provider === 'own' && l.video_ref) {
     const v = get<{ status: string }>('SELECT status FROM videos WHERE id=?', l.video_ref)
     if (v?.status !== 'ready') return ok({ provider: 'none', url: null, note: 'This video is still being prepared.' })
-    return ok({ provider: 'own', url: `/api/video/${l.video_ref}/master.m3u8` })
+    // The app's native player cannot send the login, so it gets a signed path that works for 6 hours.
+    return ok({ provider: 'own', url: `/api/video/${l.video_ref}/master.m3u8`, appUrl: `/api/vt/${videoToken(u.id, l.video_ref)}/${l.video_ref}/master.m3u8` })
   }
   if (l.video_provider === 'embed' && l.video_ref.startsWith('https://')) return ok({ provider: 'embed', url: l.video_ref })
   return ok({ provider: 'none', url: null })

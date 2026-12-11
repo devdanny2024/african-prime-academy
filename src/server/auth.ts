@@ -1,6 +1,6 @@
 import 'server-only'
 import crypto from 'node:crypto'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { get } from './db'
 
 const COOKIE = 'apa_session'
@@ -18,22 +18,33 @@ const sign = (payload: string, passHash: string) => crypto.createHmac('sha256', 
 
 export type SessionUser = { id: number; name: string; email: string; role: 'learner' | 'admin'; avatar: string | null; phone: string }
 
-export async function startSession(userId: number, remember = true) {
+/** Signs the user in (cookie for the website) and returns the same signed value, which the mobile app sends as a Bearer token. */
+export async function startSession(userId: number, remember = true): Promise<string> {
   const seconds = remember ? DAYS * 86400 : 86400
   const payload = `${userId}.${Math.floor(Date.now() / 1000) + seconds}`
   const passHash = get<{ pass_hash: string }>('SELECT pass_hash FROM users WHERE id=?', userId)!.pass_hash
   const jar = await cookies()
   // Without maxAge the cookie ends when the browser closes
-  jar.set(COOKIE, `${payload}.${sign(payload, passHash)}`, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', ...(remember ? { maxAge: seconds } : {}) })
+  const token = `${payload}.${sign(payload, passHash)}`
+  jar.set(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', ...(remember ? { maxAge: seconds } : {}) })
+  return token
 }
+
+/** Mobile app sign-ins get the token in the response body; the website never does (it uses the httpOnly cookie). */
+export const wantsToken = (req: Request) => req.headers.get('x-apa-app') === '1'
 
 export async function endSession() {
   ;(await cookies()).delete(COOKIE)
 }
 
 export async function currentUser(): Promise<SessionUser | null> {
-  const raw = (await cookies()).get(COOKIE)?.value
+  const bearer = (await headers()).get('authorization')?.match(/^Bearer (\S+)$/)?.[1]
+  const raw = (await cookies()).get(COOKIE)?.value ?? bearer
   if (!raw) return null
+  return userFromToken(raw)
+}
+
+export function userFromToken(raw: string): SessionUser | null {
   const [id, exp, mac] = raw.split('.')
   if (!id || !exp || !mac || Number(exp) < Date.now() / 1000) return null
   const u = get<SessionUser & { suspended: number; pass_hash: string }>('SELECT id,name,email,role,suspended,pass_hash,avatar,phone FROM users WHERE id=?', Number(id))
