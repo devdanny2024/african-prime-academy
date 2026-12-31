@@ -113,6 +113,7 @@ export function Footer() {
           <Link href="/faq">FAQ</Link>
           <Link href="/about">About Us</Link>
           <Link href="/contact">Contact Us</Link>
+          <Link href="/privacy">Privacy policy</Link>
         </div>
         <div>
           <h4>Contact us</h4>
