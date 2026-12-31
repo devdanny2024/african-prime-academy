@@ -81,6 +81,8 @@ function migrate(db: DatabaseSync) {
   const cols = (t: string) => db.prepare(`PRAGMA table_info(${t})`).all().map((r) => String(r.name))
   if (!cols('courses').includes('thumb')) db.exec('ALTER TABLE courses ADD COLUMN thumb TEXT')
   if (!cols('instructors').includes('photo')) db.exec('ALTER TABLE instructors ADD COLUMN photo TEXT')
+  // Set once the person has shown they own the address (Google, or a reset link). Sign-up alone does not.
+  if (!have.includes('email_verified')) db.exec('ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0')
   if (!have.includes('phone')) db.exec("ALTER TABLE users ADD COLUMN phone TEXT NOT NULL DEFAULT ''")
 }
 

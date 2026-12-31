@@ -10,9 +10,14 @@ const CLIENT_ID = () => process.env.GOOGLE_CLIENT_ID ?? ''
 // The login page asks whether Google sign-in is switched on, and with which client id.
 export const GET = handler(async () => ok({ clientId: CLIENT_ID() || null }))
 
+// A password nobody knows. The owner can set one with "Forgot password".
+const unknownPassword = () => hashPassword(crypto.randomBytes(24).toString('hex'))
+
 /**
  * "Continue with Google". Google's button gives the browser a signed ID token; Google confirms it here.
  * Existing account with that email: log in. New email: create the account (no password needed).
+ * If the existing account never proved it owns the address, whoever made it may not be this person,
+ * so its password is replaced, which also signs out every earlier session.
  */
 export const POST = handler(async (req: Request) => {
   limit('google:' + (req.headers.get('x-forwarded-for') ?? 'local'), 20, 15 * 60_000)
@@ -26,14 +31,16 @@ export const POST = handler(async (req: Request) => {
     throw new HttpError(401, 'Google could not confirm your account. Try again.')
   }
   const email = t.email.toLowerCase()
-  let u = get<{ id: number; name: string; role: string }>('SELECT id,name,role FROM users WHERE email=?', email)
+  let u = get<{ id: number; name: string; role: string; email_verified?: number }>('SELECT id,name,role,email_verified FROM users WHERE email=?', email)
   let created = false
   if (!u) {
     const name = (t.name ?? email.split('@')[0]).slice(0, 80)
-    // A random password nobody knows; they can set one later with "Forgot password".
-    const res = run("INSERT INTO users (name,email,pass_hash,role) VALUES (?,?,?,'learner')", name, email, hashPassword(crypto.randomBytes(24).toString('hex')))
+    const res = run("INSERT INTO users (name,email,pass_hash,role,email_verified) VALUES (?,?,?,'learner',1)", name, email, unknownPassword())
     u = { id: Number(res.lastInsertRowid), name, role: 'learner' }
     created = true
+  } else if (!u.email_verified) {
+    run('UPDATE users SET pass_hash=?, email_verified=1 WHERE id=?', unknownPassword(), u.id)
+    run('DELETE FROM password_resets WHERE user_id=?', u.id)
   }
   const token = await startSession(u.id, b.remember !== false)
   return ok({ user: { id: u.id, name: u.name, email, role: u.role }, created, ...(wantsToken(req) ? { token } : {}) })
